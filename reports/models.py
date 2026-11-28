@@ -4,6 +4,8 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
+from .validators import validate_not_future
+
 
 class Market(models.Model):
     """A public market where prices are observed (reference data, managed by Admin)."""
@@ -61,7 +63,7 @@ class PriceReport(models.Model):
         help_text='Price in pesos (₱).',
     )
     unit = models.CharField(max_length=10, choices=Unit.choices, default=Unit.KILO)
-    date_observed = models.DateField(help_text='The day you saw this price.')
+    date_observed = models.DateField(validators=[validate_not_future], help_text='The day you saw this price.')
     notes = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

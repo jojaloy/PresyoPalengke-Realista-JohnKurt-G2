@@ -170,9 +170,10 @@ class UpdateDeleteTests(ReportTestBase):
         self.assertEqual(self.report.price, Decimal('50.00'))
 
     def test_other_shopper_cannot_update_or_delete(self):
+        # Someone else's report looks exactly like a missing one (404), so IDs cannot be probed.
         self.login(self.other)
-        self.assertEqual(self.client.post(reverse('reports:update', args=[self.report.pk]), self.data()).status_code, 403)
-        self.assertEqual(self.client.post(reverse('reports:delete', args=[self.report.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('reports:update', args=[self.report.pk]), self.data()).status_code, 404)
+        self.assertEqual(self.client.post(reverse('reports:delete', args=[self.report.pk])).status_code, 404)
         self.assertTrue(PriceReport.objects.filter(pk=self.report.pk).exists())
 
     def test_vendor_cannot_update_or_delete(self):
