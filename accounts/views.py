@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
@@ -19,6 +20,11 @@ DASHBOARD_BY_ROLE = {
 }
 
 
+def dashboard_name_for(user):
+    """URL name of the user's dashboard; an unknown role falls back to the profile page instead of crashing."""
+    return DASHBOARD_BY_ROLE.get(user.role, 'accounts:profile')
+
+
 def home(request):
     if request.user.is_authenticated:
         return redirect('accounts:dashboard')
@@ -31,10 +37,15 @@ def register(request):
     form = RegisterForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST':
         if form.is_valid():
-            user = form.save()
-            login(request, user)
-            messages.success(request, f'Welcome, {user.first_name}! Your account has been created.')
-            return redirect('accounts:dashboard')
+            try:
+                with transaction.atomic():
+                    user = form.save()
+            except IntegrityError:  # someone took the username/email between the form check and the save
+                form.add_error(None, 'That username or email was just taken. Please choose another.')
+            else:
+                login(request, user)
+                messages.success(request, f'Welcome, {user.first_name}! Your account has been created.')
+                return redirect('accounts:dashboard')
         messages.error(request, 'Registration failed. Please fix the errors below.')
     return render(request, 'accounts/register.html', {'form': form})
 
@@ -50,7 +61,7 @@ class UserLoginView(LoginView):
 
     def get_success_url(self):
         # Honour ?next= when safe, otherwise go to the role dashboard.
-        return self.get_redirect_url() or reverse(DASHBOARD_BY_ROLE[self.request.user.role])
+        return self.get_redirect_url() or reverse(dashboard_name_for(self.request.user))
 
 
 class UserPasswordChangeView(PasswordChangeView):
@@ -77,7 +88,7 @@ def logout_view(request):
 @login_required
 def dashboard(request):
     """Send each user to the dashboard for their role."""
-    return redirect(DASHBOARD_BY_ROLE[request.user.role])
+    return redirect(dashboard_name_for(request.user))
 
 
 @role_required(User.Role.SHOPPER)
@@ -121,12 +132,16 @@ def profile(request):
 def profile_edit(request):
     if request.method == 'POST':
         form = ProfileForm(request.POST, request.FILES, instance=request.user)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    form.save()
+            except IntegrityError:  # email taken between the form check and the save
+                form.add_error('email', 'This email is already used by another account.')
+            else:
+                messages.success(request, 'Your profile has been updated.')
+                return redirect('accounts:profile')
+        messages.error(request, 'Could not update profile. Please fix the errors below.')
     else:
         form = ProfileForm(instance=request.user)
-    if request.method == 'POST':
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Your profile has been updated.')
-            return redirect('accounts:profile')
-        messages.error(request, 'Could not update profile. Please fix the errors below.')
     return render(request, 'accounts/profile_edit.html', {'form': form})
