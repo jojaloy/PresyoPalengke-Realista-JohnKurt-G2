@@ -11,8 +11,10 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,16 +22,55 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 
-# Quick-start development settings - unsuitable for production
+def env_bool(name, default=False):
+    """Read a True/False switch from the environment (.env). Missing or empty -> default."""
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    return value.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def env_list(name, default=''):
+    """Read a comma-separated list from the environment (.env)."""
+    return [item.strip() for item in os.getenv(name, default).split(',') if item.strip()]
+
+
+# Secrets and switches below all come from .env (never commit .env).
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'insecure-dev-key-change-me')
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+# Safe by default: DEBUG is off unless .env explicitly turns it on.
+DEBUG = env_bool('DEBUG', default=False)
 
-ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()]
+# SECURITY WARNING: keep the secret key used in production secret!
+_PLACEHOLDER_KEYS = {'insecure-dev-key-change-me', 'change-me-to-a-long-random-string'}
+_RUNNING_TESTS = 'test' in sys.argv
+SECRET_KEY = os.getenv('SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if DEBUG or _RUNNING_TESTS:
+        SECRET_KEY = 'insecure-dev-key-change-me'  # local development / test runs only
+    else:
+        raise ImproperlyConfigured('SECRET_KEY is missing. Set it in your .env file (see .env.example).')
+elif SECRET_KEY in _PLACEHOLDER_KEYS and not (DEBUG or _RUNNING_TESTS):
+    raise ImproperlyConfigured('SECRET_KEY is still a placeholder value. Generate a real one (see .env.example).')
+
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1')
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
+
+# HTTPS hardening. One switch in .env: set USE_HTTPS=True only when the site is served over HTTPS
+# (turning it on for plain-HTTP `runserver` makes the browser fail with "plain HTTP to an SSL port").
+USE_HTTPS = env_bool('USE_HTTPS', default=False)
+SESSION_COOKIE_SECURE = USE_HTTPS
+CSRF_COOKIE_SECURE = USE_HTTPS
+SECURE_SSL_REDIRECT = USE_HTTPS
+SECURE_HSTS_SECONDS = 3600 if USE_HTTPS else 0
+if env_bool('BEHIND_PROXY'):
+    # Hosting platforms that terminate HTTPS in front of Django (otherwise SSL redirect loops).
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SESSION_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
 
 
 # Application definition
@@ -90,6 +131,10 @@ DATABASES = {
     }
 }
 
+# Supabase doesn't allow creating the temporary test database, so tests use SQLite.
+if 'test' in sys.argv:
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}}
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -131,9 +176,14 @@ STATIC_URL = "static/"
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+# Console backend while developing; real SMTP backend otherwise (Django's deploy check rejects the
+# console backend). The app sends no email yet; add SMTP options here when it does.
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": (
+            "django.core.mail.backends.console.EmailBackend" if DEBUG
+            else "django.core.mail.backends.smtp.EmailBackend"
+        ),
     },
 }
 

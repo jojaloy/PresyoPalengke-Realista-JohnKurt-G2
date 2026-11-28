@@ -1,19 +1,36 @@
+import os
 from datetime import timedelta
 from decimal import Decimal
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
 from reports.models import Market, PriceReport, Product
 
-TEST_PASSWORD = 'PalengkeTest#2026'
+# Demo-only password; override it with SEED_PASSWORD in .env.
+TEST_PASSWORD = os.getenv('SEED_PASSWORD', 'PalengkeTest#2026')
 
 
 class Command(BaseCommand):
-    help = 'Create one test account per role (and a few sample price reports). Safe to re-run.'
+    help = 'Create one test account per role (and a few sample price reports). Safe to re-run. DEBUG=True only.'
+
+    def add_arguments(self, parser):
+        parser.add_argument('--force', action='store_true',
+                            help='Run even when DEBUG is False (throwaway databases only).')
 
     def handle(self, *args, **options):
+        # These accounts include an Admin with a known password, so never create them on a live site.
+        if not settings.DEBUG and not options['force']:
+            raise CommandError(
+                'seed_demo creates accounts with a known password, so it only runs when DEBUG=True. '
+                'Use --force only on a throwaway database.')
+        with transaction.atomic():  # all-or-nothing: either every demo user/report is saved, or none
+            self._seed()
+
+    def _seed(self):
         accounts = [
             ('admin_test', 'admin', 'Ana', 'Admin'),
             ('vendor_test', 'vendor', 'Vic', 'Vendor'),
