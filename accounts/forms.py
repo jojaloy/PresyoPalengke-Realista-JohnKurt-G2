@@ -1,11 +1,7 @@
-import re
-
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import User
-
-PHONE_RE = re.compile(r'^(\+63|0)\d{10}$')
+from .models import PHONE_ERROR, PHONE_RE, User
 
 
 class RegisterForm(UserCreationForm):
@@ -70,7 +66,7 @@ class ProfileForm(forms.ModelForm):
     def clean_contact_number(self):
         number = self.cleaned_data['contact_number'].replace(' ', '').replace('-', '')
         if number and not PHONE_RE.match(number):
-            raise forms.ValidationError('Enter a valid PH number, e.g. 09171234567 or +639171234567.')
+            raise forms.ValidationError(PHONE_ERROR)
         return number
 
     def clean_profile_photo(self):

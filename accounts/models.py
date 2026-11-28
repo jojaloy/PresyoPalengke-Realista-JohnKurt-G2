@@ -1,5 +1,12 @@
+import re
+
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import RegexValidator
 from django.db import models
+
+# Philippine mobile number, e.g. 09171234567 or +639171234567 (shared by the model and the profile form).
+PHONE_RE = re.compile(r'^(\+63|0)\d{10}$')
+PHONE_ERROR = 'Enter a valid PH number, e.g. 09171234567 or +639171234567.'
 
 
 class User(AbstractUser):
@@ -12,7 +19,8 @@ class User(AbstractUser):
 
     email = models.EmailField('email address', unique=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.SHOPPER)
-    contact_number = models.CharField(max_length=20, blank=True)
+    contact_number = models.CharField(
+        max_length=20, blank=True, validators=[RegexValidator(PHONE_RE, PHONE_ERROR)])
     preferred_markets = models.CharField(
         max_length=255, blank=True,
         help_text='Markets you visit often (e.g. Carbon Market, Bulacao Market).',
