@@ -1,11 +1,20 @@
 from datetime import timedelta
 
 from django import forms
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import Market, PriceReport, Product
 
 MAX_REPORT_AGE_DAYS = 7
+
+
+def active_or_current(model, current_pk):
+    """Active reference rows, plus the one an edited report already points at (even if since deactivated)."""
+    query = Q(is_active=True)
+    if current_pk:
+        query |= Q(pk=current_pk)
+    return model.objects.filter(query)
 
 
 class PriceReportForm(forms.ModelForm):
@@ -21,8 +30,8 @@ class PriceReportForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         # Only active reference data can be picked (an edited report keeps its current choice).
-        self.fields['product'].queryset = Product.objects.filter(is_active=True)
-        self.fields['market'].queryset = Market.objects.filter(is_active=True)
+        self.fields['product'].queryset = active_or_current(Product, self.instance.product_id)
+        self.fields['market'].queryset = active_or_current(Market, self.instance.market_id)
         self.fields['product'].empty_label = '— choose a product —'
         self.fields['market'].empty_label = '— choose a market —'
         if not self.instance.pk:
@@ -56,5 +65,9 @@ class PriceReportForm(forms.ModelForm):
 
 
 class ReportFilterForm(forms.Form):
-    q = forms.CharField(required=False, label='Product', widget=forms.TextInput(attrs={'placeholder': 'Search product'}))
+    q = forms.CharField(required=False, max_length=100, label='Product',
+                        widget=forms.TextInput(attrs={'placeholder': 'Search product'}))
     market = forms.ModelChoiceField(queryset=Market.objects.all(), required=False, empty_label='All markets')
+
+    def clean_q(self):
+        return self.cleaned_data['q'].strip()

@@ -9,7 +9,7 @@
     <tr><th>Market</th><td>{{ report.market }}{% if report.market.location %} <span class="help">({{ report.market.location }})</span>{% endif %}</td></tr>
     <tr><th>Category</th><td>{{ report.product.get_category_display }}</td></tr>
     <tr><th>Date seen</th><td>{{ report.date_observed|date:"F j, Y" }}</td></tr>
-    <tr><th>Reported by</th><td>{{ report.reporter.get_full_name|default:report.reporter.username }}</td></tr>
+    {% if show_reporter %}<tr><th>Reported by</th><td>{{ report.reporter.get_full_name|default:report.reporter.username }}</td></tr>{% endif %}
     <tr><th>Notes</th><td>{{ report.notes|default:"—" }}</td></tr>
     <tr><th>Last updated</th><td>{{ report.updated_at|date:"M j, Y g:i A" }}</td></tr>
   </table>
