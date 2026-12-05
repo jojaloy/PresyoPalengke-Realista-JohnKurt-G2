@@ -67,3 +67,34 @@ Tests run on an in-memory SQLite database automatically (see config/settings.py)
 ## Branching
 `main` (stable, no direct commits) ← `develop` (integration) ← work branches created from `develop` and merged through Pull Requests:
 `feature/<name>` (PD2), `fix/<issue>` (bug fixes), `hardening/<area>` (PD3 hardening) and `test/<area>` (tests). Merged branches are not deleted.
+
+## Forgot password
+
+Login page -> "Forgot your password?" (`/password/forgot/`). The user enters their email; if an active account has it, a one-hour, single-use reset link is emailed (Django's built-in token system; the page never reveals whether an email is registered). Tests: `python manage.py test accounts.test_password_reset`.
+
+Email delivery uses Django's console backend, so the message (with the reset link) is printed to the server log. Render's free tier blocks SMTP, so real email delivery is listed as future work.
+
+## Deployment
+
+**Live site:** https://YOUR-APP.onrender.com
+**Repository:** https://github.com/jojaloy/PresyoPalengke-Realista-JohnKurt-G2
+**Hosting:** Render (gunicorn + WhiteNoise) · **Database:** Supabase PostgreSQL (Session pooler)
+
+### Test accounts (test passwords only)
+| Role | Username | Password |
+|------|----------|----------|
+| Admin | admin_test | FILL-IN-TEST-PASSWORD |
+| Vendor | vendor_test | FILL-IN-TEST-PASSWORD |
+| Shopper | shopper_test | FILL-IN-TEST-PASSWORD |
+
+### Deployment steps
+1. Created a Supabase project and copied the **Session pooler** connection details (Render's free tier is IPv4-only).
+2. Pointed a local `.env` at Supabase and ran `python manage.py migrate` and `python manage.py seed_demo` (creates the test accounts and sample reports).
+3. Added `gunicorn`, `whitenoise`, the WhiteNoise settings and `build.sh` (branch `deploy/production-settings`).
+4. Merged `deploy/production-settings` -> `develop` -> `main` through Pull Requests.
+5. Created a Render Web Service from `main`: Build Command `./build.sh`, Start Command `gunicorn config.wsgi:application`.
+6. Set Render environment variables: `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `USE_HTTPS=True`, `BEHIND_PROXY=True`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_SSLMODE=require`, `PYTHON_VERSION`, `PYTHONUNBUFFERED=1`.
+7. Opened the site in a private window and verified HTTPS, CSS, the custom 404 page and login for every role.
+
+### SQLite fallback (local only)
+If Supabase cannot be reached, set `ALLOW_SQLITE_FALLBACK=True` (with `DEBUG=True`) in `.env` and the app uses a local `db.sqlite3`. The app refuses this setting when `DEBUG=False`, so the deployed site always uses hosted PostgreSQL.

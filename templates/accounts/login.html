@@ -8,6 +8,7 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button class="btn" type="submit">Log in</button>
   </form>
+  <p class="help"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
   <p class="help">No account yet? <a href="{% url 'accounts:register' %}">Register</a></p>
 </div>
 {% endblock %}

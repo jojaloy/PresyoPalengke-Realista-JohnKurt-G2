@@ -88,6 +88,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -190,6 +191,11 @@ MAILERS = {
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
@@ -204,3 +210,66 @@ LOGOUT_REDIRECT_URL = 'accounts:login'
 
 from django.contrib.messages import constants as message_constants  # noqa: E402
 MESSAGE_TAGS = {message_constants.ERROR: 'error'}
+
+# --- Forgot password (added) ------------------------------------------------
+PASSWORD_RESET_TIMEOUT = 3600  # reset links expire after 1 hour
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'PresyoPalengke <noreply@presyopalengke.local>')
+
+# ============================================================================
+# Production deployment (added) - append-only block
+# ============================================================================
+import sys as _sys  # noqa: E402
+
+# 1) WhiteNoise serves static files under gunicorn (collectstatic runs in build.sh).
+_SEC = 'django.middleware.security.SecurityMiddleware'
+if 'whitenoise.middleware.WhiteNoiseMiddleware' not in MIDDLEWARE:
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index(_SEC) + 1 if _SEC in MIDDLEWARE else 0,
+        'whitenoise.middleware.WhiteNoiseMiddleware',
+    )
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
+
+# 2) Render sits behind a proxy that terminates HTTPS.
+if os.getenv('BEHIND_PROXY', 'False').lower() == 'true':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# 3) Render tells us its own hostname; trust it in addition to the env vars.
+_render_host = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if _render_host:
+    ALLOWED_HOSTS = list(ALLOWED_HOSTS)
+    CSRF_TRUSTED_ORIGINS = list(globals().get('CSRF_TRUSTED_ORIGINS', []))
+    if _render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_render_host)
+    if f'https://{_render_host}' not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(f'https://{_render_host}')
+
+# 4) Optional SQLite fallback for LOCAL use when Supabase is unreachable.
+#    Off by default and refused when DEBUG=False, so the deployed site always uses
+#    hosted PostgreSQL.
+ALLOW_SQLITE_FALLBACK = os.getenv('ALLOW_SQLITE_FALLBACK', 'False').lower() == 'true'
+if ALLOW_SQLITE_FALLBACK:
+    if not DEBUG:
+        raise RuntimeError(
+            'ALLOW_SQLITE_FALLBACK is not allowed when DEBUG=False '
+            '(the deployed site must use hosted PostgreSQL).'
+        )
+    _db = DATABASES['default']
+    if 'postgresql' in _db['ENGINE'] and 'test' not in _sys.argv:
+        try:
+            import psycopg2
+            psycopg2.connect(
+                dbname=_db['NAME'], user=_db['USER'], password=_db['PASSWORD'],
+                host=_db['HOST'], port=_db['PORT'],
+                sslmode=_db.get('OPTIONS', {}).get('sslmode', 'prefer'),
+                connect_timeout=3,
+            ).close()
+        except Exception:
+            DATABASES = {'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': BASE_DIR / 'db.sqlite3',
+            }}
+            print('WARNING: PostgreSQL/Supabase unreachable - using local SQLite fallback.')
