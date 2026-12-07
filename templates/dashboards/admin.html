@@ -1,35 +1,182 @@
 {% extends 'base.html' %}
 {% block title %}Admin Dashboard · PresyoPalengke{% endblock %}
 {% block nav_links %}
-  <a href="{% url 'accounts:admin_dashboard' %}">Dashboard</a>
+  <a href="{% url 'accounts:admin_dashboard' %}" class="is-active">Dashboard</a>
   {% include 'reports/_nav.html' %}
   <a href="{% url 'admin:index' %}">Django Admin</a>
 {% endblock %}
 {% block content %}
-<div class="card"><h1>Admin dashboard</h1><p>Overview of registered users.</p></div>
-<div class="grid">
-  <div class="card"><div class="stat">{{ total_users }}</div>Total users</div>
-  <div class="card"><div class="stat">{{ shopper_count }}</div>Shoppers</div>
-  <div class="card"><div class="stat">{{ vendor_count }}</div>Vendors</div>
-  <div class="card"><div class="stat">{{ report_count }}</div>Price reports</div>
+<div class="card hero-card">
+  <div class="hero-inner">
+    <div>
+      <span class="hero-role">Administrator</span>
+      <h1>Admin dashboard</h1>
+      <p class="hero-sub">Overview of registered users, password reset requests, and Cebu City market activity.</p>
+    </div>
+    <div class="row">
+      <a class="btn accent" href="{% url 'reports:list' %}">Manage all price reports</a>
+      <a class="btn secondary" href="{% url 'admin:index' %}">Django Admin</a>
+    </div>
+  </div>
 </div>
-<div class="card">
-  <h2>Recent users</h2>
-  <table>
-    <tr><th>Username</th><th>Email</th><th>Role</th><th>Joined</th></tr>
-    {% for u in recent_users %}<tr><td>{{ u.username }}</td><td>{{ u.email }}</td><td>{{ u.get_role_display }}</td><td>{{ u.date_joined|date:"M j, Y" }}</td></tr>{% endfor %}
-  </table>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr))">
+  <div class="card kpi-card">
+    <div>
+      <div class="stat">{{ total_users }}</div>
+      <div class="kpi-label">Total users</div>
+    </div>
+    <span class="kpi-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </span>
+  </div>
+  <div class="card kpi-card">
+    <div>
+      <div class="stat">{{ shopper_count }}</div>
+      <div class="kpi-label">Shoppers</div>
+    </div>
+    <span class="kpi-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+    </span>
+  </div>
+  <div class="card kpi-card">
+    <div>
+      <div class="stat">{{ vendor_count }}</div>
+      <div class="kpi-label">Vendors</div>
+    </div>
+    <span class="kpi-icon amber" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </span>
+  </div>
+  <div class="card kpi-card">
+    <div>
+      <div class="stat">{{ report_count }}</div>
+      <div class="kpi-label">Price reports</div>
+    </div>
+    <span class="kpi-icon amber" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </span>
+  </div>
+  <div class="card kpi-card">
+    <div>
+      <div class="stat">{{ pending_resets|length }}</div>
+      <div class="kpi-label">Pending resets</div>
+    </div>
+    <span class="kpi-icon" style="{% if pending_resets %}background:var(--err-bg);color:var(--err){% endif %}" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </span>
+  </div>
 </div>
+
 <div class="card">
-  <h2>Recent price reports</h2>
+  <div class="card-header">
+    <h2>Password reset requests</h2>
+    {% if pending_resets %}<span class="badge" style="background:var(--amber-l);color:#b45309">{{ pending_resets|length }} pending</span>{% endif %}
+  </div>
+  {% if pending_resets %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>User</th><th>Email</th><th>Requested</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for r in pending_resets %}
+        <tr>
+          <td><strong>{{ r.user.username }}</strong></td>
+          <td>{{ r.user.email }}</td>
+          <td>{{ r.created_at|date:"M j, g:i A" }}</td>
+          <td>
+            <div class="row" style="gap:0.45rem">
+              <a class="btn sm" href="{% url 'accounts:admin_reset_set' r.pk %}">Set password</a>
+              <form method="post" action="{% url 'accounts:admin_reset_reject' r.pk %}" style="display:inline">{% csrf_token %}
+                <button type="submit" class="btn sm danger-outline">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="help">No pending requests.</p>
+  {% endif %}
+
+  {% if recent_resets %}
+  <h3 style="margin-top:1.35rem;margin-bottom:0.65rem;font-size:1rem">Recently handled</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>User</th><th>Status</th><th>Handled</th></tr>
+      </thead>
+      <tbody>
+        {% for r in recent_resets %}
+        <tr>
+          <td><strong>{{ r.user.username }}</strong></td>
+          <td>
+            <span class="badge" style="{% if r.status == 'rejected' %}background:var(--err-bg);color:var(--err){% endif %}">{{ r.get_status_display }}</span>
+          </td>
+          <td>{{ r.resolved_at|date:"M j, g:i A" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Recent users</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Username</th><th>Email</th><th>Role</th><th>Joined</th></tr>
+      </thead>
+      <tbody>
+        {% for u in recent_users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td><span class="badge">{{ u.get_role_display }}</span></td>
+          <td>{{ u.date_joined|date:"M j, Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Recent price reports</h2>
+    {% if recent_reports %}<a href="{% url 'reports:list' %}" class="btn sm secondary">Manage all price reports</a>{% endif %}
+  </div>
   {% if recent_reports %}
-  <table>
-    <tr><th>Product</th><th>Market</th><th>Price</th><th>Reported by</th><th>Date seen</th></tr>
-    {% for r in recent_reports %}
-    <tr><td><a href="{% url 'reports:detail' r.pk %}">{{ r.product }}</a></td><td>{{ r.market }}</td><td>₱{{ r.price }} <span class="help">{{ r.get_unit_display }}</span></td><td>{{ r.reporter.username }}</td><td>{{ r.date_observed|date:"M j, Y" }}</td></tr>
-    {% endfor %}
-  </table>
-  <p><a href="{% url 'reports:list' %}">Manage all price reports</a></p>
-  {% else %}<p class="help">No price reports yet.</p>{% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Market</th><th>Price</th><th>Reported by</th><th>Date seen</th></tr>
+      </thead>
+      <tbody>
+        {% for r in recent_reports %}
+        <tr>
+          <td>
+            <a href="{% url 'reports:detail' r.pk %}" style="font-weight:600;text-decoration:none">{{ r.product }}</a>
+            <div style="margin-top:0.2rem"><span class="cat-badge" data-cat="{{ r.product.category }}">{{ r.product.get_category_display }}</span></div>
+          </td>
+          <td>{{ r.market }}</td>
+          <td class="price-cell">₱{{ r.price }} <span class="unit-tag">{{ r.get_unit_display }}</span></td>
+          <td>{{ r.reporter.username }}</td>
+          <td>{{ r.date_observed|date:"M j, Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="help">No price reports yet.</p>
+  {% endif %}
 </div>
 {% endblock %}

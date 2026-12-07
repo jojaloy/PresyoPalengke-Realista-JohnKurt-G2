@@ -1,12 +1,36 @@
 {% extends 'base.html' %}
 {% block title %}Register · PresyoPalengke{% endblock %}
 {% block content %}
-<div class="card narrow">
-  <h1>Create account</h1>
-  <form method="post" novalidate>{% csrf_token %}
-    {% include 'accounts/_form.html' %}
-    <button class="btn" type="submit">Register</button>
-  </form>
-  <p class="help">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+<div class="auth-shell">
+  <aside class="auth-aside">
+    <div>
+      <span class="hero-role">Join PresyoPalengke</span>
+      <h2>Help Cebu City shop smarter every day.</h2>
+      <p>Choose your role to get started—whether you are logging prices at the market or monitoring market rates as a vendor.</p>
+      <ul class="auth-points">
+        <li><span aria-hidden="true">&#10003;</span><span><strong>Shopper:</strong> Submit, edit, and manage your daily palengke price reports.</span></li>
+        <li><span aria-hidden="true">&#10003;</span><span><strong>Vendor:</strong> Browse community price reports across all Cebu City markets.</span></li>
+      </ul>
+    </div>
+    <div class="market-pills" aria-hidden="true">
+      <span class="market-pill">Vegetables</span>
+      <span class="market-pill">Fruits</span>
+      <span class="market-pill">Fish &amp; Seafood</span>
+      <span class="market-pill">Meat &amp; Poultry</span>
+    </div>
+  </aside>
+  <div class="auth-main">
+    <h1>Create account</h1>
+    <p class="help" style="margin-bottom:1.25rem">Set up your Shopper or Vendor profile in under a minute.</p>
+    <form method="post" novalidate>{% csrf_token %}
+      {% include 'accounts/_form.html' %}
+      <div class="btn-group">
+        <button class="btn" type="submit" style="width:100%">Register</button>
+      </div>
+    </form>
+    <div class="auth-footer">
+      <span>Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></span>
+    </div>
+  </div>
 </div>
 {% endblock %}

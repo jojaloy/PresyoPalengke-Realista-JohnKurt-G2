@@ -1,29 +1,80 @@
 {% extends 'base.html' %}
 {% block title %}Shopper Dashboard · PresyoPalengke{% endblock %}
 {% block nav_links %}
-  <a href="{% url 'accounts:shopper_dashboard' %}">Dashboard</a>
+  <a href="{% url 'accounts:shopper_dashboard' %}" class="is-active">Dashboard</a>
   {% include 'reports/_nav.html' %}
 {% endblock %}
 {% block content %}
-<div class="card">
-  <h1>Hello, {{ user.first_name }}!</h1>
-  <p>Shopper dashboard. Report the prices you see at the palengke so others can compare.</p>
-  <a class="btn" href="{% url 'reports:create' %}">+ Report a price</a>
+<div class="card hero-card">
+  <div class="hero-inner">
+    <div>
+      <span class="hero-role">Shopper Dashboard</span>
+      <h1>Hello, {{ user.first_name }}!</h1>
+      <p class="hero-sub">Report the prices you see at the palengke so others across Cebu City can compare and plan their market budget.</p>
+    </div>
+    <div>
+      <a class="btn accent" href="{% url 'reports:create' %}">+ Report a price</a>
+    </div>
+  </div>
 </div>
+
 <div class="grid">
-  <div class="card"><div class="stat">{{ my_report_count }}</div>Reports I submitted</div>
-  <div class="card"><h2>My markets</h2><p>{{ user.preferred_markets|default:"None set yet" }}</p><a href="{% url 'accounts:profile_edit' %}">Update</a></div>
+  <div class="card kpi-card">
+    <div>
+      <div class="stat">{{ my_report_count }}</div>
+      <div class="kpi-label">Reports I submitted</div>
+    </div>
+    <span class="kpi-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </span>
+  </div>
+  <div class="card kpi-card">
+    <div style="flex:1">
+      <div class="kpi-label" style="margin-bottom:0.35rem">My markets</div>
+      <p style="font-weight:600;margin-bottom:0.45rem">{{ user.preferred_markets|default:"None set yet" }}</p>
+      <a href="{% url 'accounts:profile_edit' %}" class="btn sm secondary">Update</a>
+    </div>
+    <span class="kpi-icon amber" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    </span>
+  </div>
 </div>
+
 <div class="card">
-  <h2>My recent reports</h2>
+  <div class="card-header">
+    <h2>My recent reports</h2>
+    {% if my_recent_reports %}<a href="{% url 'reports:list' %}" class="btn sm secondary">View all my reports</a>{% endif %}
+  </div>
   {% if my_recent_reports %}
-  <table>
-    <tr><th>Product</th><th>Market</th><th>Price</th><th>Date seen</th></tr>
-    {% for r in my_recent_reports %}
-    <tr><td><a href="{% url 'reports:detail' r.pk %}">{{ r.product }}</a></td><td>{{ r.market }}</td><td>₱{{ r.price }} <span class="help">{{ r.get_unit_display }}</span></td><td>{{ r.date_observed|date:"M j, Y" }}</td></tr>
-    {% endfor %}
-  </table>
-  <p><a href="{% url 'reports:list' %}">View all my reports</a></p>
-  {% else %}<p class="help">You haven't reported any prices yet.</p>{% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Market</th><th>Price</th><th>Date seen</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for r in my_recent_reports %}
+        <tr>
+          <td>
+            <a href="{% url 'reports:detail' r.pk %}" style="font-weight:600;text-decoration:none">{{ r.product }}</a>
+            <div style="margin-top:0.2rem"><span class="cat-badge" data-cat="{{ r.product.category }}">{{ r.product.get_category_display }}</span></div>
+          </td>
+          <td>{{ r.market }}</td>
+          <td class="price-cell">₱{{ r.price }} <span class="unit-tag">{{ r.get_unit_display }}</span></td>
+          <td>{{ r.date_observed|date:"M j, Y" }}</td>
+          <td style="text-align:right"><a href="{% url 'reports:detail' r.pk %}" class="btn sm secondary">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </div>
+    <p style="margin-bottom:0.85rem">You haven't reported any prices yet.</p>
+    <a class="btn" href="{% url 'reports:create' %}">+ Report your first price</a>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

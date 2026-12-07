@@ -1,2 +1,2 @@
-<a href="{% url 'reports:list' %}">{% if user.role == 'shopper' %}My Price Reports{% else %}Price Reports{% endif %}</a>
-{% if user.role == 'shopper' %}<a href="{% url 'reports:create' %}">Report a Price</a>{% endif %}
+<a href="{% url 'reports:list' %}" class="{% if request.resolver_match.url_name == 'list' or request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'update' or request.resolver_match.url_name == 'delete' %}is-active{% endif %}">{% if user.role == 'shopper' %}My Price Reports{% else %}Price Reports{% endif %}</a>
+{% if user.role == 'shopper' %}<a href="{% url 'reports:create' %}" class="nav-cta">+ Report a Price</a>{% endif %}

@@ -45,6 +45,11 @@ class LoginForm(AuthenticationForm):
     }
 
 
+class ResetRequestForm(forms.Form):
+    """Public form: a user asks an Admin to reset their password."""
+    identifier = forms.CharField(max_length=254, label='Username or email')
+
+
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User

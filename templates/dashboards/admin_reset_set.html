@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Set password · PresyoPalengke{% endblock %}
+{% block nav_links %}
+  <a href="{% url 'accounts:admin_dashboard' %}">Dashboard</a>
+  {% include 'reports/_nav.html' %}
+  <a href="{% url 'admin:index' %}">Django Admin</a>
+{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <span class="badge" style="margin-bottom:.75rem">Admin Password Reset</span>
+  <h1>Set new password</h1>
+  <div style="padding:0.8rem 1rem;background:var(--surface-subtle);border:1px solid var(--line);border-radius:var(--radius-sm);margin:0.75rem 0 1.25rem;font-size:0.93rem">
+    For <strong>{{ req.user.username }}</strong> ({{ req.user.email }})<br>
+    <span class="help">Requested {{ req.created_at|date:"M j, Y g:i A" }}</span>
+  </div>
+  <form method="post" novalidate>{% csrf_token %}
+    {% include 'accounts/_form.html' %}
+    <div class="btn-group">
+      <button class="btn" type="submit">Set password</button>
+      <a class="btn secondary" href="{% url 'accounts:admin_dashboard' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

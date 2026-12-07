@@ -4,10 +4,13 @@
 {% block content %}
 <div class="card narrow">
   <h1>Edit profile</h1>
+  <p class="help" style="margin-bottom:1.25rem">Update your contact info, preferred Cebu City markets, or profile photo.</p>
   <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
     {% include 'accounts/_form.html' %}
-    <button class="btn" type="submit">Save changes</button>
-    <a class="btn secondary" href="{% url 'accounts:profile' %}">Cancel</a>
+    <div class="btn-group">
+      <button class="btn" type="submit">Save changes</button>
+      <a class="btn secondary" href="{% url 'accounts:profile' %}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}

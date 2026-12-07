@@ -1,14 +1,23 @@
 {% extends 'base.html' %}
 {% block title %}Delete Price Report · PresyoPalengke{% endblock %}
-{% block nav_links %}{% include 'reports/_nav.html' %}{% endblock %}
+{% block nav_links %}
+  {% if user.role == 'shopper' %}<a href="{% url 'accounts:shopper_dashboard' %}">Dashboard</a>
+  {% elif user.role == 'admin' %}<a href="{% url 'accounts:admin_dashboard' %}">Dashboard</a>{% endif %}
+  {% include 'reports/_nav.html' %}
+{% endblock %}
 {% block content %}
 <div class="card narrow">
+  <span class="badge" style="background:var(--err-bg);color:var(--err);border:1px solid var(--err-line);margin-bottom:.75rem">Confirm deletion</span>
   <h1>Delete this report?</h1>
-  <p>{{ report.product }} at {{ report.market }} — ₱{{ report.price }} {{ report.get_unit_display }} on {{ report.date_observed|date:"M j, Y" }}.</p>
+  <div class="danger-box">
+    <strong>{{ report.product }}</strong> at <strong>{{ report.market }}</strong> &mdash; ₱{{ report.price }} {{ report.get_unit_display }} on {{ report.date_observed|date:"M j, Y" }}.
+  </div>
   <p class="help">This cannot be undone.</p>
   <form method="post">{% csrf_token %}
-    <button class="btn" type="submit">Yes, delete</button>
-    <a class="btn secondary" href="{% url 'reports:detail' report.pk %}">Cancel</a>
+    <div class="btn-group">
+      <button class="btn danger" type="submit">Yes, delete</button>
+      <a class="btn secondary" href="{% url 'reports:detail' report.pk %}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}
