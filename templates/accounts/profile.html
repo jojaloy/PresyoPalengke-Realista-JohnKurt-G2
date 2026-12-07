@@ -3,23 +3,51 @@
 {% block nav_links %}<a href="{% url 'accounts:dashboard' %}">Dashboard</a>{% endblock %}
 {% block content %}
 <div class="card">
-  <h1>My profile</h1>
-  <div class="row">
-    {% if profile_user.profile_photo %}<img class="avatar" src="{{ profile_user.profile_photo.url }}" alt="Profile photo">
-    {% else %}<div class="avatar"></div>{% endif %}
+  <div class="card-header">
     <div>
-      <strong>{{ profile_user.get_full_name|default:profile_user.username }}</strong><br>
+      <h1>My profile</h1>
+      <p class="help" style="margin:0">Manage your account details and market preferences.</p>
+    </div>
+    <div class="row">
+      <a class="btn" href="{% url 'accounts:profile_edit' %}">Edit profile</a>
+      <a class="btn secondary" href="{% url 'accounts:password_change' %}">Change password</a>
+    </div>
+  </div>
+
+  <div class="row" style="padding:1rem;background:var(--surface-subtle);border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:1.25rem">
+    {% if profile_user.profile_photo %}
+      <img class="avatar" src="{{ profile_user.profile_photo.url }}" alt="Profile photo">
+    {% else %}
+      <div class="avatar" aria-hidden="true">{{ profile_user.first_name|slice:":1"|default:profile_user.username|slice:":1"|upper }}</div>
+    {% endif %}
+    <div>
+      <div style="font-size:1.15rem;font-weight:700">{{ profile_user.get_full_name|default:profile_user.username }}</div>
+      <div class="help" style="margin:0.15rem 0 0.4rem">@{{ profile_user.username }}</div>
       <span class="badge">{{ profile_user.get_role_display }}</span>
     </div>
   </div>
-  <table>
-    <tr><th>Username</th><td>{{ profile_user.username }}</td></tr>
-    <tr><th>Email</th><td>{{ profile_user.email }}</td></tr>
-    <tr><th>Contact number</th><td>{{ profile_user.contact_number|default:"—" }}</td></tr>
-    <tr><th>Preferred markets</th><td>{{ profile_user.preferred_markets|default:"—" }}</td></tr>
-    <tr><th>Member since</th><td>{{ profile_user.date_joined|date:"F j, Y" }}</td></tr>
-  </table>
-  <a class="btn" href="{% url 'accounts:profile_edit' %}">Edit profile</a>
-  <a class="btn secondary" href="{% url 'accounts:password_change' %}">Change password</a>
+
+  <div class="detail-grid">
+    <div class="detail-item">
+      <div class="detail-label">Username</div>
+      <div class="detail-value">{{ profile_user.username }}</div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">Email</div>
+      <div class="detail-value">{{ profile_user.email }}</div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">Contact number</div>
+      <div class="detail-value">{{ profile_user.contact_number|default:"—" }}</div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">Preferred markets</div>
+      <div class="detail-value">{{ profile_user.preferred_markets|default:"—" }}</div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">Member since</div>
+      <div class="detail-value">{{ profile_user.date_joined|date:"F j, Y" }}</div>
+    </div>
+  </div>
 </div>
 {% endblock %}

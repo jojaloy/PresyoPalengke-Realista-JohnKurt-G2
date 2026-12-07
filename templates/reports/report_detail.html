@@ -1,21 +1,55 @@
 {% extends 'base.html' %}
 {% block title %}Price Report · PresyoPalengke{% endblock %}
-{% block nav_links %}{% include 'reports/_nav.html' %}{% endblock %}
+{% block nav_links %}
+  {% if user.role == 'shopper' %}<a href="{% url 'accounts:shopper_dashboard' %}">Dashboard</a>
+  {% elif user.role == 'vendor' %}<a href="{% url 'accounts:vendor_dashboard' %}">Dashboard</a>
+  {% else %}<a href="{% url 'accounts:admin_dashboard' %}">Dashboard</a>{% endif %}
+  {% include 'reports/_nav.html' %}
+{% endblock %}
 {% block content %}
 <div class="card narrow">
+  <div style="margin-bottom:0.5rem">
+    <span class="cat-badge" data-cat="{{ report.product.category }}">{{ report.product.get_category_display }}</span>
+  </div>
   <h1>{{ report.product }}</h1>
-  <p class="stat">₱{{ report.price }} <span class="help">{{ report.get_unit_display }}</span></p>
-  <table>
-    <tr><th>Market</th><td>{{ report.market }}{% if report.market.location %} <span class="help">({{ report.market.location }})</span>{% endif %}</td></tr>
-    <tr><th>Category</th><td>{{ report.product.get_category_display }}</td></tr>
-    <tr><th>Date seen</th><td>{{ report.date_observed|date:"F j, Y" }}</td></tr>
-    {% if show_reporter %}<tr><th>Reported by</th><td>{{ report.reporter.get_full_name|default:report.reporter.username }}</td></tr>{% endif %}
-    <tr><th>Notes</th><td>{{ report.notes|default:"—" }}</td></tr>
-    <tr><th>Last updated</th><td>{{ report.updated_at|date:"M j, Y g:i A" }}</td></tr>
-  </table>
-  <div class="row">
+
+  <div class="price-spotlight">
+    <span class="stat">₱{{ report.price }}</span>
+    <span class="badge">{{ report.get_unit_display }}</span>
+  </div>
+
+  <div class="detail-grid">
+    <div class="detail-item">
+      <div class="detail-label">Market</div>
+      <div class="detail-value">{{ report.market }}{% if report.market.location %} <span class="help">({{ report.market.location }})</span>{% endif %}</div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">Category</div>
+      <div class="detail-value">{{ report.product.get_category_display }}</div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">Date seen</div>
+      <div class="detail-value">{{ report.date_observed|date:"F j, Y" }}</div>
+    </div>
+    {% if show_reporter %}
+    <div class="detail-item">
+      <div class="detail-label">Reported by</div>
+      <div class="detail-value">{{ report.reporter.get_full_name|default:report.reporter.username }}</div>
+    </div>
+    {% endif %}
+    <div class="detail-item">
+      <div class="detail-label">Last updated</div>
+      <div class="detail-value">{{ report.updated_at|date:"M j, Y g:i A" }}</div>
+    </div>
+    <div class="detail-item" style="grid-column:1 / -1">
+      <div class="detail-label">Notes</div>
+      <div class="detail-value">{{ report.notes|default:"—" }}</div>
+    </div>
+  </div>
+
+  <div class="btn-group">
     {% if can_edit %}<a class="btn" href="{% url 'reports:update' report.pk %}">Edit</a>{% endif %}
-    {% if can_delete %}<a class="btn secondary" href="{% url 'reports:delete' report.pk %}">Delete</a>{% endif %}
+    {% if can_delete %}<a class="btn danger-outline" href="{% url 'reports:delete' report.pk %}">Delete</a>{% endif %}
     <a class="btn secondary" href="{% url 'reports:list' %}">Back</a>
   </div>
 </div>
