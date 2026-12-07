@@ -8,9 +8,12 @@
 {% endblock %}
 {% block content %}
 <div class="card">
-  <div class="row">
-    <h1 style="margin:0;flex:1">{% if user.role == 'shopper' %}My price reports{% else %}All price reports{% endif %}</h1>
-    {% if user.role == 'shopper' %}<a class="btn" style="margin:0" href="{% url 'reports:create' %}">+ Report a price</a>{% endif %}
+  <div class="card-header" style="margin-bottom:0">
+    <div>
+      <h1>{% if user.role == 'shopper' %}My price reports{% else %}All price reports{% endif %}</h1>
+      <p class="help" style="margin:0">Search by product or filter by Cebu City public market.</p>
+    </div>
+    {% if user.role == 'shopper' %}<a class="btn" href="{% url 'reports:create' %}">+ Report a price</a>{% endif %}
   </div>
   <form method="get" class="filter-bar">
     <div class="field">{{ filter_form.q.label_tag }}{{ filter_form.q }}</div>
@@ -19,27 +22,59 @@
     <a class="btn secondary" href="{% url 'reports:list' %}">Clear</a>
   </form>
 </div>
+
 <div class="card">
   {% if page.object_list %}
-  <table>
-    <tr><th>Product</th><th>Market</th><th>Price</th><th>Date seen</th>{% if show_reporter %}<th>Reported by</th>{% endif %}<th></th></tr>
-    {% for r in page %}
-    <tr>
-      <td>{{ r.product }}</td><td>{{ r.market }}</td>
-      <td>₱{{ r.price }} <span class="help">{{ r.get_unit_display }}</span></td>
-      <td>{{ r.date_observed|date:"M j, Y" }}</td>
-      {% if show_reporter %}<td>{{ r.reporter.username }}</td>{% endif %}
-      <td><a href="{% url 'reports:detail' r.pk %}">View</a></td>
-    </tr>
-    {% endfor %}
-  </table>
-  <p class="help">
-    {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">‹ Previous</a>{% endif %}
-    Page {{ page.number }} of {{ page.paginator.num_pages }}
-    {% if page.has_next %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">Next ›</a>{% endif %}
-  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Market</th>
+          <th>Price</th>
+          <th>Date seen</th>
+          {% if show_reporter %}<th>Reported by</th>{% endif %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in page %}
+        <tr>
+          <td>
+            <a href="{% url 'reports:detail' r.pk %}" style="font-weight:600;text-decoration:none">{{ r.product }}</a>
+            <div style="margin-top:0.2rem"><span class="cat-badge" data-cat="{{ r.product.category }}">{{ r.product.get_category_display }}</span></div>
+          </td>
+          <td>{{ r.market }}</td>
+          <td class="price-cell">₱{{ r.price }} <span class="unit-tag">{{ r.get_unit_display }}</span></td>
+          <td>{{ r.date_observed|date:"M j, Y" }}</td>
+          {% if show_reporter %}<td>{{ r.reporter.username }}</td>{% endif %}
+          <td style="text-align:right"><a class="btn sm secondary" href="{% url 'reports:detail' r.pk %}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <span>Showing page <strong>{{ page.number }}</strong> of <strong>{{ page.paginator.num_pages }}</strong> ({{ page.paginator.count }} total)</span>
+    <div class="pagination-actions">
+      {% if page.has_previous %}
+        <a class="btn sm secondary" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">‹ Previous</a>
+      {% endif %}
+      {% if page.has_next %}
+        <a class="btn sm secondary" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">Next ›</a>
+      {% endif %}
+    </div>
+  </div>
   {% else %}
-    <p>No price reports found.{% if user.role == 'shopper' %} <a href="{% url 'reports:create' %}">Report your first price</a>.{% endif %}</p>
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <p style="margin-bottom:0.85rem">No price reports found.{% if user.role == 'shopper' %} <a href="{% url 'reports:create' %}">Report your first price</a>.{% endif %}</p>
+    {% if filter_form.q.value or filter_form.market.value %}
+      <a class="btn secondary sm" href="{% url 'reports:list' %}">Reset filters</a>
+    {% endif %}
+  </div>
   {% endif %}
 </div>
 {% endblock %}

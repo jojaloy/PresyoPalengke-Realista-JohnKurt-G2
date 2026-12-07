@@ -1,27 +1,75 @@
 {% extends 'base.html' %}
 {% block title %}Vendor Dashboard · PresyoPalengke{% endblock %}
 {% block nav_links %}
-  <a href="{% url 'accounts:vendor_dashboard' %}">Dashboard</a>
+  <a href="{% url 'accounts:vendor_dashboard' %}" class="is-active">Dashboard</a>
   {% include 'reports/_nav.html' %}
 {% endblock %}
 {% block content %}
-<div class="card">
-  <h1>Hello, {{ user.first_name }}!</h1>
-  <p>Vendor dashboard. See what shoppers are reporting across Cebu City markets so you can price competitively.</p>
+<div class="card hero-card">
+  <div class="hero-inner">
+    <div>
+      <span class="hero-role">Vendor Dashboard · Read-Only</span>
+      <h1>Hello, {{ user.first_name }}!</h1>
+      <p class="hero-sub">See what shoppers are reporting across Cebu City markets so you can benchmark and price competitively.</p>
+    </div>
+    <div>
+      <a class="btn accent" href="{% url 'reports:list' %}">Browse all price reports</a>
+    </div>
+  </div>
 </div>
+
 <div class="grid">
-  <div class="card"><div class="stat">{{ report_count }}</div>Price reports from shoppers</div>
+  <div class="card kpi-card">
+    <div>
+      <div class="stat">{{ report_count }}</div>
+      <div class="kpi-label">Price reports from shoppers</div>
+    </div>
+    <span class="kpi-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </span>
+  </div>
+  <div class="card kpi-card">
+    <div>
+      <div class="kpi-label" style="margin-bottom:0.35rem">Market benchmarks</div>
+      <p class="help" style="margin:0">Filter reports by product or Cebu City palengke to compare current street prices.</p>
+    </div>
+    <span class="kpi-icon amber" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </span>
+  </div>
 </div>
+
 <div class="card">
-  <h2>Latest price reports</h2>
+  <div class="card-header">
+    <h2>Latest price reports</h2>
+    {% if recent_reports %}<a href="{% url 'reports:list' %}" class="btn sm secondary">Browse all price reports</a>{% endif %}
+  </div>
   {% if recent_reports %}
-  <table>
-    <tr><th>Product</th><th>Market</th><th>Price</th><th>Date seen</th></tr>
-    {% for r in recent_reports %}
-    <tr><td><a href="{% url 'reports:detail' r.pk %}">{{ r.product }}</a></td><td>{{ r.market }}</td><td>₱{{ r.price }} <span class="help">{{ r.get_unit_display }}</span></td><td>{{ r.date_observed|date:"M j, Y" }}</td></tr>
-    {% endfor %}
-  </table>
-  <p><a href="{% url 'reports:list' %}">Browse all price reports</a></p>
-  {% else %}<p class="help">No price reports yet.</p>{% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Market</th><th>Price</th><th>Date seen</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for r in recent_reports %}
+        <tr>
+          <td>
+            <a href="{% url 'reports:detail' r.pk %}" style="font-weight:600;text-decoration:none">{{ r.product }}</a>
+            <div style="margin-top:0.2rem"><span class="cat-badge" data-cat="{{ r.product.category }}">{{ r.product.get_category_display }}</span></div>
+          </td>
+          <td>{{ r.market }}</td>
+          <td class="price-cell">₱{{ r.price }} <span class="unit-tag">{{ r.get_unit_display }}</span></td>
+          <td>{{ r.date_observed|date:"M j, Y" }}</td>
+          <td style="text-align:right"><a href="{% url 'reports:detail' r.pk %}" class="btn sm secondary">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No price reports yet.</p>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

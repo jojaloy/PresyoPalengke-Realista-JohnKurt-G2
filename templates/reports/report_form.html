@@ -4,11 +4,16 @@
 {% block content %}
 <div class="card narrow">
   <h1>{% if is_edit %}Edit price report{% else %}Report a price{% endif %}</h1>
+  <p class="help" style="margin-bottom:1.25rem">
+    {% if is_edit %}Update the observed price, market, or notes for this report.{% else %}Share the current price you observed at a Cebu City public market.{% endif %}
+  </p>
   <form method="post" novalidate>
     {% csrf_token %}
     {% include 'accounts/_form.html' %}
-    <button class="btn" type="submit">{% if is_edit %}Save changes{% else %}Submit report{% endif %}</button>
-    <a class="btn secondary" href="{% url 'reports:list' %}">Cancel</a>
+    <div class="btn-group">
+      <button class="btn" type="submit">{% if is_edit %}Save changes{% else %}Submit report{% endif %}</button>
+      <a class="btn secondary" href="{% url 'reports:list' %}">Cancel</a>
+    </div>
   </form>
 </div>
 {% endblock %}
